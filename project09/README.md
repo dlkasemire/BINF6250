@@ -496,7 +496,7 @@ Symbols: gamma_t(i) = posterior probability that position t is in state i, given
     #        "ATGCAA", position 1 -> E = 0.8639, I = 0.1361
     # This table is the end-point: we do not turn it into a decoded path.
 ```
-## Reflection narrative that describes what went right, what went wrong, what you didn't understand, how it could have been better, and how you could have been better.
+## Reflection
 
 **What went right**
 
