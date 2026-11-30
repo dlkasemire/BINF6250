@@ -10,18 +10,15 @@ Our program does this in five stages:
 1.  Set up and check the model: unchanged from Project 08.
 
 2.  Shared helpers:
-
-    one input check for every algorithm, 
-
-    one left-to-right sweep that both Viterbi and Forward use, so the `max`-based and `sum`-based recursions are not two copies of the same loop,
-
-    a safe log-sum-exp.
+    -   one input check for every algorithm
+    -   one left-to-right sweep that both Viterbi and Forward use, so the `max`-based and `sum`-based recursions are not two copies of the same loop
+    -   a safe log-sum-exp, shared by Forward and Backward
 
 3.  Forward: sweep left to right, adding every way into each cell, then add up the last column to get the probability of the whole sequence.
 
 4.  Backward: sweep right to left, adding every way out of each cell to the end, then fold in the initial probability and the first emission probability to get the same probability.
 
-5.  Forward-Backward: combine the two tables to get the posterior probability of each state at each position. This table is the end-point of the project, we do not turn it into a decoded path.
+5.  Forward-Backward: combine the two tables to get the posterior probability of each state at each position. This table is the end-point of the project; we do not turn it into a decoded path.
 
 # Documentation and Results
 
@@ -41,7 +38,8 @@ Open `project09.ipynb` in Jupyter and run all cells in order, top to bottom (Ker
     -   New helpers: `_check_sequence()`, `log_sum_exp()`, `_sweep_left_to_right()`
     -   New algorithms: `forward()`, `backward()`, `forward_backward()`
 3.  Demonstration on the example data
-4.  Tests: one cell with every test, each printing PASS or FAIL
+4.  Exploration: posterior table vs. Viterbi
+5.  Tests: one cell with every test, each printing PASS or FAIL
 
 Example call:
 
@@ -87,7 +85,7 @@ Terms used throughout this README:
 
 ### Output and Result interpretation
 
-The full output (log P(x) from both ends, the Forward, Backward, and posterior tables, the Viterbi comparison, and the exploration) is printed in the notebook: section 3 (Demonstration) and section 4 (Exploration). It is not repeated here. 
+The full output (log P(x) from both ends, the Forward, Backward, and posterior tables, and the exploration) is printed in the notebook: section 3 (Demonstration) and section 4 (Exploration). It is not repeated here.
 
 **1. The probability of the whole sequence, and why Forward and Backward agree**
 
@@ -97,7 +95,7 @@ P(x) is hard to read on its own, because every extra symbol makes it smaller, so
 
 **2. The best single path holds only about a third of the probability**
 
-Viterbi's best path, E E E E E E, has probability ≈ 6.37 × 10⁻⁵, which is 35.4% of P(x). The other 63 paths share the remaining 65%. So even though E E E E E E is the single most likely labeling, it is more likely that the true labeling is some other path. Viterbi reports one answer but says nothing about this uncertainty; Forward counts every path, and the posterior table shows where the uncertainty lies.
+Viterbi's best path, E E E E E E, has probability ≈ 6.37 × 10⁻⁵, which is 35.4% of P(x). (We computed this share from the notebook's values: Viterbi's log probability, -9.6613, minus log P(x), -8.6235, then undoing the log.) The other 63 paths share the remaining 65%. So even though E E E E E E is the single most likely labeling, it is more likely that the true labeling is some other path. Viterbi reports one answer but says nothing about this uncertainty; Forward counts every path, and the posterior table shows where the uncertainty lies.
 
 **3. What the Forward and Backward tables show**
 
@@ -129,32 +127,42 @@ Viterbi chooses the single best whole path. The best path that ends in Intron, E
 
 This shows why the posterior table is the end-point and not a path: its labels answer "what is most likely at this position?", which is a different question from "what is the most likely whole path?". Here the posterior labels (E I I) still form a possible path, because every transition in this model has a probability above 0. Whether such labels can ever form a path the model forbids is discussed under Limitations.
 
-### Design: what we reused, what we refactored from project08, and what was new. 
+### Design: what we reused, what we refactored from Project 08, and what was new
 
 Reused unchanged from Project 08:
 
--   init(), safe_log(), _validate(), and _convert_to_logs() stay exactly as they were. Forward and Backward need the same log tables and the same checks on the model.
+-   The code of `__init__()`, `safe_log()`, `_validate()`, and `_convert_to_logs()` stays exactly as it was (only the comments were reworded). Forward and Backward need the same log tables and the same checks on the model.
 
 Moved out of `viterbi()` so other algorithms can use it:
 
 -   The input checks at the top of `viterbi()` (empty sequence, unknown symbol) moved into `_check_sequence()`. Viterbi, Forward, and Backward all need the same checks.
-
 -   Viterbi's left-to-right loop moved into `_sweep_left_to_right()`. Viterbi and Forward are the same loop, except that Viterbi keeps the best way into each cell and Forward adds every way in.
 
-Stayed in `viterbi()`
+Stayed in `viterbi()`:
 
 -   Viterbi's termination and traceback stay in `viterbi()`. Forward has no arrows to follow.
 
 Written separately:
-- Backward has its own loop. It cannot reuse _sweep_left_to_right() because it runs right to left, and the emission probability goes inside each road (the next symbol, in the state being moved into) instead of being added once after combining the roads.
+
+-   Backward has its own loop. It cannot reuse `_sweep_left_to_right()` because it runs right to left, and the emission probability goes inside each road (the next symbol, in the state being moved into) instead of being added once after combining the roads.
 
 Why we wrote our own log-sum-exp:
-- scipy.special.logsumexp already provides a stable log-sum-exp, and using it would be acceptable in practice. We wrote our own (log_sum_exp()) because it is only a few lines, it keeps the project to the standard library, and writing it shows how factoring out the largest value prevents underflow.
+
+-   `scipy.special.logsumexp` already provides a stable log-sum-exp, and using it would be acceptable in practice. We wrote our own (`log_sum_exp()`) because it is only a few lines, it keeps the project to the standard library, and writing it shows how factoring out the largest value prevents underflow.
 
 Validation tolerance:
-- Forward and Backward add the same numbers in a different order, and floating-point addition is not associative, so their results can differ by tiny rounding amounts. We compare them on the log scale with LOG_TOLERANCE, which is much larger than rounding error but much smaller than any real mistake.
 
-### Pseudocode
+-   Forward and Backward add the same numbers in a different order, and floating-point addition is not associative, so their results can differ by tiny rounding amounts. We compare them on the log scale with `LOG_TOLERANCE = 1e-9`. The rounding gap we observed on "ATGCAA" is about 1.8 × 10⁻¹⁵, so 1e-9 is much larger than rounding error but much smaller than any real mistake.
+
+### How we handled underflow
+
+Every step of Forward and Backward multiplies probabilities smaller than 1, so on long sequences the numbers fall below the smallest value a computer can store and round to 0.0. In our notebook, plain probabilities on a 1,800-symbol sequence give P(x) = 0.0, while our log version gives log P(x) = -2546.44.
+
+Logs alone were enough for Viterbi, because Viterbi only multiplies and takes a max, and both work directly on logs. Forward and Backward also add probabilities, and a log does not split a sum: log(a + b) is not log a + log b. So we add log values with `log_sum_exp()`: it subtracts the largest value before undoing the logs, so the largest term becomes e⁰ = 1 and the sum can never round to 0. Undoing the logs first would fail: in Python, `math.exp(-1000)` is already 0.0. If every value is -inf, `log_sum_exp()` returns -inf straight away, because otherwise -inf − (-inf) gives `nan`.
+
+We did not use scaling, the other remedy the project describes, because our class already stores every probability as a log.
+
+# Pseudocode
 
 ## Stage 1: Set up and check the model (unchanged from Project 08)
 
@@ -259,6 +267,10 @@ class HMM:
     # mode = "best" for Viterbi (keep the best way in, remember where it came from)
     # mode = "all"  for Forward (add every way in, no arrows)
 
+    #0. Only these two modes make sense
+    if mode is not "best" or "all":
+        raise error "unknown mode"
+
     #1. Set up the 2 tables, one column per symbol
     n = length of sequence
     table = list of n empty dictionaries
@@ -303,24 +315,24 @@ class HMM:
     #4. Return both tables
     return table, arrow
 ```
-7.  Log-sum-exp (new, to be used in def Forward())
+7.  Log-sum-exp (new, shared by Forward and Backward)
 
 ```         
   def log_sum_exp(values):
     # adds probabilities that are stored as logs
 
     #1. Find the largest value
-    # example: values = [-1.9379, -4.4228] (ln 0.144 and ln 0.012) -> m = -1.9379
-    m = max(values)
+    # example: values = [-1.9379, -4.4228] (ln 0.144 and ln 0.012) -> largest = -1.9379
+    largest = max(values)
 
     #2. If even the largest is -inf, every way is impossible
     # (without this, -inf - (-inf) gives nan, and nan spreads through the whole table)
-    if m == -inf:
+    if largest == -inf:
         return -inf
 
     #3. Factor out the largest, so the biggest term is e^0 = 1 and nothing rounds to 0
     # example: -1.9379 + ln(e^0 + e^(-2.4849)) = -1.9379 + ln(1.0833) = -1.8579 = ln(0.156)
-    return m + ln( sum of e^(v - m) for each v in values )
+    return largest + ln( sum of e^(v - largest) for each v in values )
 
     # Check: log_sum_exp([ln 0.144, ln 0.012]) -> ln(0.156) = -1.8579
     #        log_sum_exp([-1000, -1001])       -> -999.6867 (not an error)
@@ -348,7 +360,7 @@ class HMM:
 
 ### The Forward formula (from the course primer)
 
-Checked against the primer's Figure 4 and Rabiner (1989). Same notation as our Project 08 README.
+Notation from Rabiner (1989), as used in the course primer and in our Project 08 README.
 
 | Step | Formula |
 |------------------------------------|------------------------------------|
@@ -367,7 +379,7 @@ Compared with Viterbi, the only change is `sum` where Viterbi has `max`, and the
     #1. Check the input: call on function 5
     _check_sequence(sequence)
 
-    #2. Fill the forward table,call on function 6
+    #2. Fill the forward table: call on function 6
     forward_table, unused_arrows = _sweep_left_to_right(sequence, "all")
 
     #3. Termination: add up the last column, call on function 7
@@ -385,16 +397,17 @@ Compared with Viterbi, the only change is `sum` where Viterbi has `max`, and the
 
 ## Stage 4: Backward
 
-## The Backward formula (from the course primer)
+### The Backward formula (from the course primer)
+
 | Step | Formula |
 |------------------------------------|------------------------------------|
 | Initialisation | `beta_T(i) = 1,  1 <= i <= N` |
 | Recursion | `beta_t(i) = sum_j( a_ij * b_j(o_(t+1)) * beta_(t+1)(j) ),  t = T-1, ..., 1` |
 | Termination | `P(O) = sum_i( pi_i * b_i(o_1) * beta_1(i) )` |
 
-Note: the project description gives the termination as P(x) = sum_i( beta_1(i) ). That leaves out the initial probability and the first emission, which beta_1 does not include (it only covers symbols 2 to T). The complete formula above includes them.
+Note: the project description gives the termination as `P(x) = sum_i( beta_1(i) )`. That leaves out the initial probability and the first emission probability, which `beta_1` does not include (it only covers symbols 2 to T). The complete formula above includes them.
 
-Symbols: beta_t(i) = backward value of state i at position t (backward_table[t-1][i]). In logs, 1 becomes 0, * becomes +, and sum becomes log_sum_exp.
+**Symbols:** `beta_t(i)` = backward value of state i at position t (`backward_table[t-1][i]`). In logs, 1 becomes 0, `*` becomes `+`, and `sum` becomes `log_sum_exp`.
 
 10. Backward
 
@@ -443,13 +456,13 @@ Symbols: beta_t(i) = backward value of state i at position t (backward_table[t-1
 
 ## Stage 5: Forward-Backward
 
-## The posterior formula (from the course primer)
+### The posterior formula (from the course primer)
 
 | Step | Formula |
 |------------------------------------|------------------------------------|
 | Posterior | `gamma_t(i) = alpha_t(i) * beta_t(i) / P(O)` |
 
-Symbols: gamma_t(i) = posterior probability that position t is in state i, given the whole sequence (posterior[t-1][i]). In logs: alpha + beta - log P(O), then e^ to turn it back into a plain probability.
+**Symbols:** `gamma_t(i)` = posterior probability that position t is in state i, given the whole sequence (`posterior[t-1][i]`). In logs: `alpha + beta - log P(O)`, then `e^` to turn it back into a plain probability.
 
 11. Forward-Backward
 
@@ -484,19 +497,18 @@ Symbols: gamma_t(i) = posterior probability that position t is in state i, given
     #        "ATGCAA", position 1 -> E = 0.8639, I = 0.1361
     # This table is the end-point: we do not turn it into a decoded path.
 ```
-## Reflection
 # Reflection narrative
 ## What went right:
 
 ### Program worked
-All 22 Project 09 tests pass, and all 21 Project 08 tests still pass after we moved Viterbi's loop into the shared sweep. Forward and Backward give the same log P(x) for "ATGCAA" (-8.6235), differing by only about 1.8 × 10⁻¹⁵. The code reproduces the answers we worked out by hand: P(x) = 0.0532 for "AT" by listing all four paths, and the full Forward, Backward, and posterior tables for "ATGCAA". It also matches brute force (adding up all 64 paths), and it matches the probability and posteriors given in the course primer for a different model.
+All 16 Project 09 tests pass, and all 21 Project 08 tests still pass after we moved Viterbi's loop into the shared sweep. Forward and Backward give the same log P(x) for "ATGCAA" (-8.6235), differing by only about 1.8 × 10⁻¹⁵. The code reproduces the answers we worked out by hand: P(x) = 0.0532 for "AT" by listing all four paths, and the full Forward, Backward, and posterior tables for "ATGCAA". It also matches brute force (adding up all 64 paths), and it matches the probability and posteriors given in the course primer for a different model.
 
 ### How our code answers the project's design questions and notes
-Forward's recursion is the same as Viterbi's except that it adds every way into a cell instead of keeping the best one, so both now call one shared loop, `_sweep_left_to_right()`, with a mode that chooses between the two. Backward keeps its own loop, because it runs right to left and its emission probability sits inside the sum. Every table is a list with one dictionary per position, keyed by state name, so callers never need to know a row order. Our first tests are the hand-computable "AT" example the project asks for. `forward_backward()` returns the posterior table together with the Forward table, the Backward table, and log P(x), so Project 10 can reuse them without recomputing anything. As in Project 08, nothing is hard-coded: the same class runs the Exon/Intron example, the CpG model, the course primer's model with word symbols, and a three-state model.
+Forward's recursion is the same as Viterbi's except that it adds every way into a cell instead of keeping the best one, so both now call one shared loop, `_sweep_left_to_right()`, with a mode that chooses between the two. Backward keeps its own loop, because it runs right to left and its emission probability sits inside the sum. Every table is a list with one dictionary per position, keyed by state name, so callers never need to know a row order. Our first tests are the hand-computable "AT" example the project asks for. `forward_backward()` returns the posterior table together with the Forward table, the Backward table, and log P(x), so Project 10 can reuse them without recomputing anything. At every position, the posteriors must add up to 1, because every path is in exactly one state there; this uses the Forward table, the Backward table, and P(x) together, so a mistake in any of them breaks it. Forward and Backward each take O(N × K²) time, and their tables use O(N × K) memory. As in Project 08, nothing is hard-coded: the same class runs the Exon/Intron example, the CpG model, the course primer's model with word symbols, and a three-state model.
 
 ## Our Limitations and how it could be improved:
 
-The model is not a model trained on real genes, so "Exon" and "Intron" are labels for two sets of numbers, not biological claims. The posteriors are only as good as those numbers; as the course primer notes, this is the problem Baum-Welch (Project 10) addresses. The example sequence is also only six symbols long, so changing one symbol can shift the posteriors a lot.
+The model is the project's example, not one trained on real genes, so "Exon" and "Intron" are labels for two sets of numbers, not biological claims. The posteriors are only as good as those numbers; as the course primer notes, this is the problem Baum-Welch (Project 10) addresses. The example sequence is also only six symbols long, so changing one symbol can shift the posteriors a lot.
 
 Our brute-force check only works on short sequences, because the number of paths doubles with every symbol. For long sequences, we can only check that Forward and Backward agree and that the result is a real number. We store the full Forward and Backward tables, which uses memory that grows with the sequence length times the number of states; we kept them because the posteriors and Baum-Welch need every position, but we did not try a more memory-efficient version. We used logs with log-sum-exp and did not implement scaling, the other remedy the project describes, so we have not compared the two. Viterbi still keeps the first state on a tie without reporting it, as in Project 08. Finally, we did not explore the project's follow-up question of whether the labels chosen from the posterior table can form a path the model forbids; that needs a model with a transition probability of 0, and we have deferred it.
 
@@ -513,11 +525,12 @@ The project page says HMMER3 speeds up its Forward/Backward calculations with a 
 
 ## Personal Reflection:
 -   Trang Do:
--   
+-   Dianah Kasemire:
+
 # Appendix (AI usage, citations, etc.)
 
 ### AI usage
-We used Claude (Anthropic, Claude Opus 5.5) to provide guidance while we worked through the example by hand. We also used Claude to structure our notebook Markdown (the formula section, the symbol list, and the test list). We had also used Claude to review our code and whether it had addressed all of the design requirement given in the assignment. Outside of project 09, we also had used it provide detailed explanation of what we might not understand fully in the provided reading "A primer on HMMs: From one picture to five algorithms. We also had it help with citation. 
+We used Claude (Anthropic, Claude Opus 5.5) to provide guidance and understanding of the algorithm and code, along with what they result mean. We also used Claude to structure our notebook Markdown (the formula section, the symbol list, and the test list). We had also used Claude to review our code and whether it had addressed all of the design requirement given in the assignment. Outside of project 09, we also had used it provide detailed explanation of what we might not understand fully in the provided reading "A primer on HMMs: From one picture to five algorithms. We also had it help with citation. 
 
 ### Citations
 -   Durbin, R., Eddy, S. R., Krogh, A., & Mitchison, G. (1998). *Biological sequence analysis: Probabilistic models of proteins and nucleic acids.* Cambridge University Press. <https://doi.org/10.1017/CBO9780511790492>
@@ -525,8 +538,3 @@ We used Claude (Anthropic, Claude Opus 5.5) to provide guidance while we worked 
 -   *A primer on HMMs: From one picture to five algorithms.* BINF6250 Algorithmic Foundations in Bioinformatics course material, Fall 2026.
 -   *Project 09: Forward, Backward, and Forward-Backward.* BINF6250 project description, Fall 2026.
 -   Kasemire, D., & Do, T. (2026). *Project 08: The Viterbi algorithm for hidden Markov models.* BINF6250 group project, which this project extends.
-
-
-
-
-## Appendix (AI usage, citations, etc.)
