@@ -268,7 +268,7 @@ class HMM:
     # mode = "all"  for Forward (add every way in, no arrows)
 
     #0. Only these two modes make sense
-    if mode is not "best" or "all":
+    if mode is not "best" and mode is not "all":
         raise error "unknown mode"
 
     #1. Set up the 2 tables, one column per symbol
@@ -472,14 +472,15 @@ Note: the project description gives the termination as `P(x) = sum_i( beta_1(i) 
     forward_table, log_px = forward(sequence)
     backward_table, log_px_back = backward(sequence)
 
-    #2. Validation: Forward and Backward compute the same probability from opposite ends
+    #2. An impossible sequence has no posterior: dividing by P = 0 would give nan
+    # (checked first, because if both values are -inf, comparing them also gives nan)
+    if log_px == -inf:
+        raise error "sequence is impossible under the model"
+
+    #3. Validation: Forward and Backward compute the same probability from opposite ends
     # (compared on the log scale, within LOG_TOLERANCE, because the additions happen in a different order)
     if |log_px - log_px_back| > LOG_TOLERANCE:
         raise error "forward and backward disagree"
-
-    #3. An impossible sequence has no posterior: dividing by P = 0 would give nan
-    if log_px == -inf:
-        raise error "sequence is impossible under the model"
 
     #4. Posterior: forward x backward / P(x), in logs, then back to a plain probability
     n = length of sequence
@@ -526,6 +527,11 @@ The project page says HMMER3 speeds up its Forward/Backward calculations with a 
 ## Personal Reflection:
 -   Trang Do:
 -   Dianah Kasemire:
+This project built directly on Project 08, which helped because the class, the checks, and the log tables were already in place. Forward was easier to understand than I expected once I realized it was similar to Viterbi, with one main difference: instead of keeping only the best path, it adds all the possible paths into a box. What helped it click was thinking of each forward box as the total of all the paths that end there, then checking it against the paths for "AT" and "ATG" that I had worked out by hand. I also filled in boxes by hand, which helped me see that I was understanding the steps.
+
+Backward was harder for me. I understood it in class, but once I started working, everything became very confusing. At first, I kept mixing it up with Forward. It took me a while to understand that it looks ahead instead of back, starts at 1 because there is nothing left to explain at the end, and uses the emission from the state you move into rather than the one you are currently in. I also made a mistake by multiplying two paths together instead of adding them. Log-sum-exp was also confusing at first because adding probabilities does not work the same way with logs as multiplication does.
+
+Working with Trang was really helpful, as I learnt alot from her, and she caught a few things I had missed like how checking for an impossible sequence first in `forward_backward()` is safer than relying on how nan behaves, which was really helpful for our project. I have a better understanding of what each part of the code does, although I still need to refer back to our notes for a few areas.
 
 # Appendix (AI usage, citations, etc.)
 
