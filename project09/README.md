@@ -525,9 +525,10 @@ The project page says HMMER3 speeds up its Forward/Backward calculations with a 
 `forward()` and `backward()` return -inf for a sequence the model cannot produce, because a probability of 0 is a real answer, while `forward_backward()` raises an error, because the posterior would divide by 0. We're not sure whether a tool should instead raise an error everywhere, as `viterbi()` does.
 
 ## Personal Reflection:
--   Trang Do:
--   Dianah Kasemire:
-  
+Trang Do:
+
+
+Dianah Kasemire:
 This project built directly on Project 08, which helped because the class, the checks, and the log tables were already in place. Forward was easier to understand than I expected once I realized it was similar to Viterbi, with one main difference: instead of keeping only the best path, it adds all the possible paths into a box. What helped it click was thinking of each forward box as the total of all the paths that end there, then checking it against the paths for "AT" and "ATG" that I had worked out by hand. I also filled in boxes by hand, which helped me see that I was understanding the steps.
 
 Backward was harder for me. I understood it in class, but once I started working, everything became very confusing. At first, I kept mixing it up with Forward. It took me a while to understand that it looks ahead instead of back, starts at 1 because there is nothing left to explain at the end, and uses the emission from the state you move into rather than the one you are currently in. I also made a mistake by multiplying two paths together instead of adding them. Log-sum-exp was also confusing at first because adding probabilities does not work the same way with logs as multiplication does.
