@@ -79,7 +79,16 @@ Two probabilities ended up close to 0 (H makes G 0.014, L makes T 0.011). The ps
 
 Using the trained model, Viterbi labels most A and G as L, and most C and T as H. The two exceptions are in the middle of three same-type letters in a row (G A A and C C T). Because the model rarely stays in the same state, it switches there anyway. So the labels depend on the transitions, not just the letters.
 
-**4. Parameter recovery worked** im working on this part in the real code so idk this is an assumption 
+**4. Parameter recovery worked**
+
+To check that Baum-Welch can find the right answer, we made a "true" model, used it to generate 100 sequences of 100 letters, hid the states, and trained from the assignment's starting guess. 
+Training stopped at round 183, and the learned numbers were close to the true ones:
+
+- Transitions: largest error 0.025
+- Emissions: largest error 0.023
+- Start probabilities: largest error 0.076
+
+The start probabilities are less accurate because each sequence has only one starting position, so there were only 100 to learn from, compared with 10,000 letters for the emissions.
 
 ### Design: what we reused and what was new
 
@@ -343,23 +352,57 @@ Set up the convergence criteria and the pseudocount
 
 ### Program worked
 
+- All 23 Project 10 tests pass. The code reproduces every number in this README: log P(data) rises from -37.4574 to -34.1594, training stops at round 167, and the expected counts for "GGCACTGAA" match our hand-checked example. 
+- The E-step also matches brute force (adding up all 512 paths for "GGCACTGAA"), the score never goes down in any round, and the trained model still works with Viterbi (Project 08) and Forward/Backward (Project 09). 
+- In the parameter-recovery test, the learned transitions and emissions were all within 0.025 of the true values.
+
 ### How our code answers the project's questions and design questions
+
+- **Reusing Project 09:** `BaumWelchHMM` is a child of our Project 09 `HMM` class, so it reuses everything without changes. The E-step calls `forward_backward()`, which already returns the forward table, backward table, posteriors, and log P(x) together, so nothing is computed twice.
+- **Learning without labels:** instead of counting known states, each position adds its posterior as a partial count, and each neighbouring pair adds its expected move. With labels this would be ordinary counting; without them it is counting with fractions.
+- **More than one sequence:** the counts from all sequences are added together (pooled) before the M-step, so every sequence helps train one shared model.
+- **When to stop:** the loop stops when one round improves the score by less than `TOL = 1e-6`, with `MAX_ITER = 1000` as a safety cap. It also stops with an error if the score ever goes down, because EM guarantees it never should.
+- **Pseudocounts:** adding r = 0.1 to every count keeps any probability from becoming exactly 0. Our tests show why this matters: with r = 0, a probability that starts at 0 stays 0 forever.
+- **State names:** Baum-Welch doesn't know which state is "H" and which is "L". Our trained states ended up meaning something different from their names, and in the recovery test we matched states by their emissions before comparing.
 
 ## Our Limitations and how it could be improved:
 
--   The example data is only 27 letters, so the learned model mostly reflects those letters, not GC content in general.
--   Recovery was tested with one true model, one sample size, and one random seed, so we cannot say how the error changes with more data or a different model.
--   We did not test on held-out data, which is the usual way to detect overfitting.
--   One pseudocount value is used for every row; real tools often use different priors for different parts of the model.
+- The example data is only 27 letters, so the trained model mostly reflects those letters, not GC content in real DNA.
+- We trained from only one starting guess. Baum-Welch can settle on a local best that depends on where it starts, so trying several starting guesses and keeping the best result would be more reliable.
+- Parameter recovery was tested with one true model, one amount of data, and one random seed, so we can't say how the error changes with more data or a different model.
+- We didn't test the trained model on new sequences it wasn't trained on, which is the usual way to check for overfitting.
+- We used the same pseudocount for every row; real tools often use different amounts for different parts of the model.
 
 ## What we still didn't understand:
 
-how to choose the pseudocount in a principled way; how to choose the number of states when it is not given; whether the parameter change or the likelihood change is the better stopping rule in practice.
+- How to choose the pseudocount in a principled way, instead of by trying a few values.
+- How to choose the number of states when it isn't given.
+- Whether it's better to stop when the score stops improving (what we did) or when the probabilities themselves stop changing.
 
 ## Personal Reflection:
+### Trang Do:
+
+
+### Dianah Kasemire:
+This project was the hardest of the three HMM projects for me. I spent a lot of time trying to understand the concepts behind Baum-Welch, and going through the materials, and as a result, I fell behind this time around. What helped was realizing that it builds directly on our Project 09 forward-backward code. Instead of counting known states, it uses the posteriors as partial counts, and then follows the same "count, then divide" approach.
+Discussions with Trang have always been very helpful, but this time I was further behind than usual. Trang ended up working on the pseudocode by herself and most of the README, and I later built the notebook to follow her pseudocode, working through it cell by cell and checking the outputs against her examples. This took longer than I expected because I was still learning the concepts while implementing them. Starting the night after class would have given me more time. I will definitely need to work through this algorithm again on my own, starting from the pseudocode, to understand it better.
 
 # Appendix (AI usage, citations, etc.)
 
 ### AI usage
+We used Claude (Anthropic, Claude Opus 5.5) to provide guidance and understanding of the algorithm and code, along with what the results mean. We also used Claude to structure our notebook Markdown (the formula section, the symbol list, and the test list). We also used Claude to review our code and whether it had addressed all of the design requirement given in the assignment. Outside of project 10, we also used it provide detailed explanation of what we might not understand fully in the provided reading materials, and had it help with the citations.
 
 ### Citations
+
+- Baum, L. E., Petrie, T., Soules, G., & Weiss, N. (1970). A maximization technique occurring in the statistical analysis of probabilistic functions of Markov chains. *The Annals of Mathematical Statistics, 41*(1), 164–171. https://doi.org/10.1214/aoms/1177697196
+- Bioinformatics Algorithms: An Active Learning Approach. (2015, July 26). *Baum-Welch learning* [Video]. YouTube. https://www.youtube.com/watch?v=SyFXnTqQRGs
+- DataMListic. (2025, November 27). *The Baum-Welch algorithm | Hidden Markov models part 4* [Video]. YouTube. https://www.youtube.com/watch?v=FoMHdshE6oM
+- Dempster, A. P., Laird, N. M., & Rubin, D. B. (1977). Maximum likelihood from incomplete data via the EM algorithm. *Journal of the Royal Statistical Society: Series B (Methodological), 39*(1), 1–22. https://doi.org/10.1111/j.2517-6161.1977.tb01600.x
+- Durbin, R., Eddy, S. R., Krogh, A., & Mitchison, G. (1998). *Biological sequence analysis: Probabilistic models of proteins and nucleic acids.* Cambridge University Press. https://doi.org/10.1017/CBO9780511790492
+- Kasemire, D., & Do, T. (2026). *Project 09: Forward, Backward, and Forward-Backward.* BINF6250 group project, which this project extends.
+- Rabiner, L. R. (1989). A tutorial on hidden Markov models and selected applications in speech recognition. *Proceedings of the IEEE, 77*(2), 257–286. https://doi.org/10.1109/5.18626
+- Sherman, M. (2019, March 7). *betteridiot: Office hours! Complete hidden Markov models (HMMs)* [Video]. YouTube. https://www.youtube.com/watch?v=J1Z414ZWv4w
+- Sherman, M. (2026, December 2). *The Baum–Welch algorithm* [Lecture slides, Module 10]. BINF6250 Algorithmic Foundations in Bioinformatics, Northeastern University.
+- Yang, X. (2024). A hidden Markov model-based network security posture prediction model. *Applied Mathematics and Nonlinear Sciences, 9*(1), 1–17. https://doi.org/10.2478/amns.2023.2.00067
+- *A primer on HMMs: From one picture to five algorithms.* BINF6250 Algorithmic Foundations in Bioinformatics course material, Fall 2026.
+- *Project 10: The Baum–Welch algorithm for hidden Markov models.* BINF6250 project description, Fall 2026.
