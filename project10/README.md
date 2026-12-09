@@ -382,6 +382,9 @@ Set up the convergence criteria and the pseudocount
 ## Personal Reflection:
 ### Trang Do:
 
+For me, some parts of Baum-Welch came quickly: pooling the counts from several sequences, the M-step's "add the pseudocount, add up the row, divide", and why a probability of 0 can never come back without a pseudocount. I also worked out on my own that the two moves out of a state should add up to that state's posterior.
+Other parts took more effort. At first I thought an HMM's job was to attach labels to letters, and it took a while to see that Project 10 is about fixing the probabilities instead. I kept losing track of which numbers belonged to which model (one sequence or all three, the guess or the current round, counts or probabilities), and I struggled to see why the loop needs a separate score in `objective()`. I also relied on Claude to interpret the output, which I could not yet do on my own.
+What helped was working by hand. I ran our Project 09 code on the example sequences, worked out the expected counts for "ATGCAATGC" on paper, and added all three sequences together. I asked for explanations one step at a time, kept asking where each number came from, and rewrote the pseudocode myself, one function at a time with real examples. The mechanics came quickly; the meaning took effort, and working through it by hand is what got me there.
 
 ### Dianah Kasemire:
 This project was the hardest of the three HMM projects for me. I spent a lot of time trying to understand the concepts behind Baum-Welch, and going through the materials, and as a result, I fell behind this time around. What helped was realizing that it builds directly on our Project 09 forward-backward code. Instead of counting known states, it uses the posteriors as partial counts, and then follows the same "count, then divide" approach.
