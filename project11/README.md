@@ -413,12 +413,12 @@ All 62 checks in the notebook pass. Every learned probability matches the worked
 -   We did not implement the optional Baum-Welch retraining for the profile HMM.
 
 ## What we still didn't understand:
-*How to choose the pseudocount* We used 1, as in the course example, but with only 4–5 training sequences it seems to flatten the letter probabilities so much that real family members score close to random. We don't know how to pick a better value without tuning it on the test file.
-*Why every test sequence got the same path* Within each model, all six test sequences got the same Viterbi path shape, even the negatives. We think the transitions decide the path when the emissions are this flat, but we're not fully sure.
-*Choosing match columns properly* We used the 50% gap rule. We read that a principled method chooses the columns that make the alignment most likely, but we didn't understand it well enough to use it.
-*How real tools set the threshold* We set our cutoff by scoring 10,000 random sequences. HMMER calculates E-values directly instead, and we don't yet understand how.
-*Filtering repetitive sequences* AAAAA passed both models. We know tools filter low-complexity sequences, but not how they decide what counts as low complexity.
-*Baum-Welch for a profile HMM* We didn't do the optional retraining. We're still unsure how expected counts work when some states are silent.
+*How to choose the pseudocount: We used 1, as in the course example, but with only 4–5 training sequences it seems to flatten the letter probabilities so much that real family members score close to random. We don't know how to pick a better value without tuning it on the test file.
+*Why every test sequence got the same path: Within each model, all six test sequences got the same Viterbi path shape, even the negatives. We think the transitions decide the path when the emissions are this flat, but we're not fully sure.
+*Choosing match columns properly: We used the 50% gap rule. We read that a principled method chooses the columns that make the alignment most likely, but we didn't understand it well enough to use it.
+*How real tools set the threshold: We set our cutoff by scoring 10,000 random sequences. HMMER calculates E-values directly instead, and we don't yet understand how.
+*Filtering repetitive sequences: AAAAA passed both models. We know tools filter low-complexity sequences, but not how they decide what counts as low complexity.
+*Baum-Welch for a profile HMM: We didn't do the optional retraining. We're still unsure how expected counts work when some states are silent.
 
 ## Personal Reflection:
 ###Trang Do:
@@ -435,11 +435,11 @@ The results also taught me something. I expected a cutoff of 0 to separate the p
 ### AI usage
 
 We used Claude (Anthropic) throughout this project, first to learn the concepts and then to help write and check the code and README.
-Learning the concepts: Before writing any code, we used Claude to explain profile HMMs in simple terms, what they are, why a profile can find distant family members that one-to-one alignment misses, and how insertions and deletions differ. It walked through worked examples, starting with a small 4-sequence DNA example (counting letters per column, scoring a sequence against random chance), then going step by step through our professor's example from ProfileHMMs.html and checking his numbers. We asked follow-up questions whenever something didn't make sense, such as why V has an insertion probability even though V was never inserted, why D2 exists, and why the count for M1 → M2 is 3 (transitions count states, not letters).
-Practising by hand: Claude built interactive practice boards that we worked through together in a meeting. One stepped each training sequence through its path of match, insert and delete states while tallying the transitions. In the other, we filled in the emission and transition counts and probabilities for each state ourselves and checked our answers. Working through these side by side helped us understand the calculations before we coded them.
-Understanding the assignment and code base: Claude explained the assignment in plain language, walked through the reorganized HMM.py, explained the problems marked NOTE (Project 11), and helped us work out what "extend HMM.py" and "don't modify the methods" meant together. It also helped us work through short answers to the "Questions to consider," which we used as notes.
-Code: Claude explained the provided HMM.py and why its methods can't handle silent states, reviewed our README draft and pseudocode, and guided us to correct the code for Stages 2–7 following the course notes. We ran each stage and compared the results to the numbers we had worked out by hand.
-Threshold and writing: Claude suggested setting the cutoff from random sequences after a cutoff of 0 missed two positives.
+*Learning the concepts: Before writing any code, we used Claude to explain profile HMMs in simple terms, what they are, why a profile can find distant family members that one-to-one alignment misses, and how insertions and deletions differ. It walked through worked examples, starting with a small 4-sequence DNA example (counting letters per column, scoring a sequence against random chance), then going step by step through our professor's example from ProfileHMMs.html and checking his numbers. We asked follow-up questions whenever something didn't make sense, such as why V has an insertion probability even though V was never inserted, why D2 exists, and why the count for M1 → M2 is 3 (transitions count states, not letters).
+*Practising by hand: Claude built interactive practice boards that we worked through together in a meeting. One stepped each training sequence through its path of match, insert and delete states while tallying the transitions. In the other, we filled in the emission and transition counts and probabilities for each state ourselves and checked our answers. Working through these side by side helped us understand the calculations before we coded them.
+*Understanding the assignment and code base: Claude explained the assignment in plain language, walked through the reorganized HMM.py, explained the problems marked NOTE (Project 11), and helped us work out what "extend HMM.py" and "don't modify the methods" meant together. It also helped us work through short answers to the "Questions to consider," which we used as notes.
+*Code: Claude explained the provided HMM.py and why its methods can't handle silent states, reviewed our README draft and pseudocode, and guided us to correct the code for Stages 2–7 following the course notes. We ran each stage and compared the results to the numbers we had worked out by hand.
+*Threshold and writing: Claude suggested setting the cutoff from random sequences after a cutoff of 0 missed two positives.
 
 ### Citations
 
