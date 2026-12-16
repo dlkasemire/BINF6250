@@ -2,7 +2,7 @@
 HMM.py: provided HMM code base, extended for Project 11 (profile HMMs).
 
 How this file is organised
-==========================
+
 PART 0  Imports and print helpers                      (provided)
 PART 1  BaseHMM: store and check the model             (provided)
           1a. Create the model          __init__
