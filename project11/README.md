@@ -422,6 +422,11 @@ All 62 checks in the notebook pass. Every learned probability matches the worked
 
 ## Personal Reflection:
 ###Trang Do:
+At first, I needed a refresher on the basics: how motifs work, what insertions and deletions look like in an alignment, and how a profile HMM differs from the two-state HMMs in Projects 08–10. The key idea was that each state is a place in the motif, not a kind of region. As in the previous HMM projects, what helped most was working through the model by hand with Dianah, using step-by-step simulations that Claude created and guided. Filling in the diagram ourselves made the mechanics much less intimidating, and they clicked quickly.
+
+The algorithm itself is no longer the hardest part for me. What I still needed guidance on was everything around it: answering the design questions, deciding what to test and how, choosing the background model and threshold, and explaining our choices. For now, that happens through long back-and-forth conversations with Claude, where I keep asking questions until each decision makes sense.
+
+The course moves quickly, so there was little time to learn these skills on my own. I'm getting more comfortable with each project, and I want to keep practising them so that over time I can make and defend these choices myself.
 
 ### Dianah Kasemire:
 This project was a challenge to take on. We had the option to redo Gibbs sampling, but after everything we had learned about HMMs, we wanted to challenge ourselves with profile HMMs. Trang and I met twice to understand the concepts of the project, which was really helpful in writing the pseudocode. This project definitely took a long time, and the calculations were confusing at first.
