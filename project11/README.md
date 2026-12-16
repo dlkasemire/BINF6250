@@ -413,18 +413,33 @@ All 62 checks in the notebook pass. Every learned probability matches the worked
 -   We did not implement the optional Baum-Welch retraining for the profile HMM.
 
 ## What we still didn't understand:
-
-
+*How to choose the pseudocount* We used 1, as in the course example, but with only 4–5 training sequences it seems to flatten the letter probabilities so much that real family members score close to random. We don't know how to pick a better value without tuning it on the test file.
+*Why every test sequence got the same path* Within each model, all six test sequences got the same Viterbi path shape, even the negatives. We think the transitions decide the path when the emissions are this flat, but we're not fully sure.
+*Choosing match columns properly* We used the 50% gap rule. We read that a principled method chooses the columns that make the alignment most likely, but we didn't understand it well enough to use it.
+*How real tools set the threshold* We set our cutoff by scoring 10,000 random sequences. HMMER calculates E-values directly instead, and we don't yet understand how.
+*Filtering repetitive sequences* AAAAA passed both models. We know tools filter low-complexity sequences, but not how they decide what counts as low complexity.
+*Baum-Welch for a profile HMM* We didn't do the optional retraining. We're still unsure how expected counts work when some states are silent.
 
 ## Personal Reflection:
+###Trang Do:
 
+### Dianah Kasemire:
+This project was a challenge to take on. We had the option to redo Gibbs sampling, but after everything we had learned about HMMs, we wanted to challenge ourselves with profile HMMs. Trang and I met twice to understand the concepts of the project, which was really helpful in writing the pseudocode. This project definitely took a long time, and the calculations were confusing at first.
+What helped most was working through the small example by hand before writing any code. Counting the letters in each column to get emissions like 4/24 made sense quickly, but the transitions took longer. At first I thought the count for M1 → M2 meant counting V → G, and it took me a while to see that transitions only care about the states a sequence moves through, not the letters. The insert states were confusing in the same way: I didn't understand why V had an insertion probability when V was never inserted, until I realised every insert state needs a probability for all 20 amino acids and uses how common each letter is overall.
+The hardest idea was the delete states. Because they don't produce a letter, the HMM code we had from earlier projects could not handle them, and we were unsure whether we were allowed to change it. Once we understood that "extending" HMM.py meant adding a new ProfileHMM class next to the original code instead of editing it, the structure of the project became much clearer. Writing a check for every stage, and comparing our numbers to the worked example, gave me confidence that each piece was right before moving on.
+The results also taught me something. I expected a cutoff of 0 to separate the positive and negative test sequences, but with only four training sequences, even real family members scored close to 0. Setting the cutoff from random sequences instead, and seeing AAAAA still get through as a false positive, showed me how much a model depends on having enough training data. Overall, this project helped me connect what we learned about Forward and Viterbi to a real tool that is used to annotate new proteins.
 
 
 # Appendix (AI usage, citations, etc.)
 
 ### AI usage
 
-
+We used Claude (Anthropic) throughout this project, first to learn the concepts and then to help write and check the code and README.
+Learning the concepts: Before writing any code, we used Claude to explain profile HMMs in simple terms, what they are, why a profile can find distant family members that one-to-one alignment misses, and how insertions and deletions differ. It walked through worked examples, starting with a small 4-sequence DNA example (counting letters per column, scoring a sequence against random chance), then going step by step through our professor's example from ProfileHMMs.html and checking his numbers. We asked follow-up questions whenever something didn't make sense, such as why V has an insertion probability even though V was never inserted, why D2 exists, and why the count for M1 → M2 is 3 (transitions count states, not letters).
+Practising by hand: Claude built interactive practice boards that we worked through together in a meeting. One stepped each training sequence through its path of match, insert and delete states while tallying the transitions. In the other, we filled in the emission and transition counts and probabilities for each state ourselves and checked our answers. Working through these side by side helped us understand the calculations before we coded them.
+Understanding the assignment and code base: Claude explained the assignment in plain language, walked through the reorganized HMM.py, explained the problems marked NOTE (Project 11), and helped us work out what "extend HMM.py" and "don't modify the methods" meant together. It also helped us work through short answers to the "Questions to consider," which we used as notes.
+Code: Claude explained the provided HMM.py and why its methods can't handle silent states, reviewed our README draft and pseudocode, and guided us to correct the code for Stages 2–7 following the course notes. We ran each stage and compared the results to the numbers we had worked out by hand.
+Threshold and writing: Claude suggested setting the cutoff from random sequences after a cutoff of 0 missed two positives.
 
 ### Citations
 
